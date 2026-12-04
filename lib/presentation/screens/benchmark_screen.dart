@@ -147,14 +147,12 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
         children: [
           Text(
             'Accelerators to compare',
-            style: t.labelMedium?.copyWith(
-              color: c.headerInk.withValues(alpha: 0.85),
-            ),
+            style: t.labelMedium?.copyWith(color: c.headerInk),
           ),
           const SizedBox(height: Space.xs),
           Wrap(
             spacing: Space.xs,
-            runSpacing: Space.xs,
+            runSpacing: 0,
             children: [
               for (final k in AcceleratorKind.values) _chip(state, k, running),
             ],
@@ -164,9 +162,7 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
               padding: const EdgeInsets.only(top: Space.xs),
               child: Text(
                 '${a.kind.label(isIOS: state.isIOS)} unavailable: ${a.reason}',
-                style: t.bodySmall?.copyWith(
-                  color: c.headerInk.withValues(alpha: 0.8),
-                ),
+                style: t.bodySmall?.copyWith(color: c.headerInk),
               ),
             ),
         ],
@@ -207,7 +203,7 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
           const SizedBox(height: Space.xs),
           Wrap(
             spacing: Space.xs,
-            runSpacing: Space.xs,
+            runSpacing: 0,
             children: [
               PillChip(
                 key: const ValueKey('bench-input-still'),

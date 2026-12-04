@@ -43,11 +43,38 @@ class AcceleratorBarChart extends StatelessWidget {
   final bool highlightMin;
   final int decimals;
 
+  /// What screen readers hear instead of the painted bars:
+  /// "CPU 14.2 ms, p95 19.8 ms, 61 FPS. GPU ... Lowest: GPU."
+  String get semanticsLabel {
+    String v(double x) => '${x.toStringAsFixed(decimals)} $unit';
+    final parts = [
+      for (final b in bars)
+        [
+          '${b.label} ${v(b.value)}',
+          if (b.high != null) 'p95 ${v(b.high!)}',
+          ?b.caption,
+        ].join(', '),
+    ];
+    if (highlightMin && bars.length > 1) {
+      final best = bars.reduce((a, b) => b.value < a.value ? b : a);
+      parts.add('Lowest: ${best.label}');
+    }
+    return '${parts.join('. ')}.';
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (bars.isEmpty) return SizedBox(height: height);
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      child: ExcludeSemantics(child: _chart(context)),
+    );
+  }
+
+  Widget _chart(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = BrandColors.of(context);
-    if (bars.isEmpty) return SizedBox(height: height);
     final top = bars
         .map((b) => math.max(b.value, b.high ?? 0))
         .reduce(math.max);

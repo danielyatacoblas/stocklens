@@ -1,6 +1,7 @@
 /// StockLens design system: tokens, theme and reusable components.
 library;
 
+export 'a11y.dart';
 export 'app_theme.dart';
 export 'components/bar_chart.dart';
 export 'components/controls.dart';

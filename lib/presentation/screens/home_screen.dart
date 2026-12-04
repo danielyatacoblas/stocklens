@@ -115,7 +115,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         )
                       else
                         SizedBox(
-                          height: 214,
+                          // Grows with the text size so cards never clip.
+                          height: 214 * textGrowth(context),
                           child: ListView.separated(
                             key: const ValueKey('shelf-report'),
                             scrollDirection: Axis.horizontal,
@@ -226,6 +227,7 @@ class _HeaderTags extends StatelessWidget {
             Tag(
               'Simulated engine',
               color: color.headerInk,
+              surface: color.header,
               icon: Icons.science_outlined,
             ),
         ],
@@ -351,7 +353,7 @@ class _ShelfReportCard extends StatelessWidget {
     final c = BrandColors.of(context);
     final fill = fillColor(context, scan.fillRate);
     return SizedBox(
-      width: 172,
+      width: 172 * textGrowth(context),
       child: AppCard(
         onTap: onTap,
         padding: const EdgeInsets.all(14),

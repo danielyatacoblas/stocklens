@@ -16,6 +16,8 @@ Themes.
 - Light and dark screenshots and a theme-switch clip in the README.
 
 ### Changed
+- Application id and package are now `io.github.danielyatacoblas.stocklens` (Android) and the matching iOS bundle id. Uninstall a v0.1.0 build before installing this one.
+- Copyright and author: danielyatacoblas.
 - Light header and primary actions use a deeper teal (`#097B85`) so white text passes AA; status colours darkened for the same reason.
 - Goldens regenerated for both themes.
 

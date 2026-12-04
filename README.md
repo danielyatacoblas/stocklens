@@ -193,6 +193,10 @@ Not used on purpose: Ultralytics / YOLO packages and weights (AGPL-3.0). The mod
 
 Local persistence (SQLite) · custom model for a store's own products, with planograms per SKU · export of the restock list (PDF/WhatsApp) · thermal auto-throttling · gyroscope-stabilised boxes · second engine (`flutter_onnxruntime`) behind the same `Detector` interface.
 
+## Author
+
+[danielyatacoblas](https://github.com/danielyatacoblas)
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Model weights keep their own license (Apache-2.0).

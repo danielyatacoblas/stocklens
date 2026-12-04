@@ -145,10 +145,18 @@ class _DayCell extends StatelessWidget {
     final fg = selected
         ? c.accentInk
         : scheme.onSurface.withValues(alpha: fade);
+    // One node per day: the full date, not the bare number painted inside.
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
-      label: longDate(day),
+      label: [
+        longDate(day),
+        if (today) 'today',
+        if (marked) 'has scans',
+      ].join(', '),
+      onTap: onTap,
+      excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
         radius: 22,

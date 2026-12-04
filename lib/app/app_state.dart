@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../application/accelerator_chain.dart';
 import 'version.dart' as app_version;
@@ -22,6 +22,7 @@ class AppDependencies {
     required this.writer,
     required this.tickerFactory,
     this.onboarding = const MemoryOnboardingStore(done: true),
+    this.preferences = const MemoryPreferencesStore(),
     this.clock = DateTime.now,
     this.appVersion = app_version.appVersion,
     this.modelName = 'EfficientDet-Lite0 float32',
@@ -41,6 +42,9 @@ class AppDependencies {
   /// Remembers whether the onboarding was seen.
   final OnboardingStore onboarding;
 
+  /// Small user preferences (theme). Local file, nothing leaves the device.
+  final PreferencesStore preferences;
+
   /// Wall clock for dates in the UI and the sample data (fixed in tests).
   final DateTime Function() clock;
   final String appVersion;
@@ -53,12 +57,15 @@ class AppDependencies {
 
 /// User settings. In memory: the app has no account and stores nothing.
 class Settings extends ChangeNotifier {
+  ThemeMode _themeMode = ThemeMode.system;
   AcceleratorChoice _accelerator = AcceleratorChoice.auto;
   String _resolution = 'medium';
   double _minScore = 0.4;
   Set<String> _countClasses = {};
   Duration _benchmarkDuration = const Duration(seconds: 60);
 
+  /// Light, dark or follow the system. Persisted through [PreferencesStore].
+  ThemeMode get themeMode => _themeMode;
   AcceleratorChoice get accelerator => _accelerator;
   String get resolution => _resolution;
   double get minScore => _minScore;
@@ -67,6 +74,7 @@ class Settings extends ChangeNotifier {
   Set<String> get countClasses => _countClasses;
   Duration get benchmarkDuration => _benchmarkDuration;
 
+  set themeMode(ThemeMode v) => _set(() => _themeMode = v);
   set accelerator(AcceleratorChoice v) => _set(() => _accelerator = v);
   set resolution(String v) => _set(() => _resolution = v);
   set minScore(double v) => _set(() => _minScore = v.clamp(0.05, 0.95));
@@ -83,12 +91,38 @@ class Settings extends ChangeNotifier {
     change();
     notifyListeners();
   }
+
+  /// Values worth keeping between launches.
+  Map<String, Object> toPrefs() => {'themeMode': _themeMode.name};
+
+  void applyPrefs(Map<String, Object?> prefs) {
+    final mode = prefs['themeMode'];
+    if (mode is String) {
+      _themeMode = ThemeMode.values.asNameMap()[mode] ?? _themeMode;
+    }
+    notifyListeners();
+  }
 }
 
 /// App-wide state: device, accelerator availability, settings, last results.
 class AppState extends ChangeNotifier {
   AppState(this.deps, {ScanRepository? scans})
-    : scans = scans ?? demoRepository(deps.clock());
+    : scans = scans ?? demoRepository(deps.clock()) {
+    settings.addListener(_savePrefs);
+  }
+
+  bool _prefsLoaded = false;
+
+  /// Restores saved preferences (theme). Call once before the first frame.
+  Future<void> loadPreferences() async {
+    final prefs = await deps.preferences.read();
+    _prefsLoaded = true;
+    settings.applyPrefs(prefs);
+  }
+
+  void _savePrefs() {
+    if (_prefsLoaded) deps.preferences.write(settings.toPrefs());
+  }
 
   final AppDependencies deps;
   final Settings settings = Settings();
@@ -186,4 +220,22 @@ class MemoryOnboardingStore implements OnboardingStore {
 
   @override
   Future<void> markDone() async {}
+}
+
+/// Key-value preferences persisted between launches.
+abstract interface class PreferencesStore {
+  Future<Map<String, Object?>> read();
+  Future<void> write(Map<String, Object> values);
+}
+
+class MemoryPreferencesStore implements PreferencesStore {
+  const MemoryPreferencesStore([this.initial = const {}]);
+
+  final Map<String, Object?> initial;
+
+  @override
+  Future<Map<String, Object?>> read() async => initial;
+
+  @override
+  Future<void> write(Map<String, Object> values) async {}
 }

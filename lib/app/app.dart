@@ -8,6 +8,7 @@ import '../presentation/screens/results_screen.dart';
 import '../presentation/screens/scan_detail_screen.dart';
 import '../presentation/shell/app_shell.dart';
 import 'app_state.dart';
+import '../core/design/tokens.dart';
 import 'theme.dart';
 
 abstract final class Routes {
@@ -26,12 +27,14 @@ class StockLensApp extends StatelessWidget {
   const StockLensApp({
     super.key,
     required this.state,
-    this.themeMode = ThemeMode.light,
+    this.themeMode,
     this.brandFonts = false,
   });
 
   final AppState state;
-  final ThemeMode themeMode;
+
+  /// Forces a theme (tests, goldens). Null follows Settings > Appearance.
+  final ThemeMode? themeMode;
 
   /// Manrope via google_fonts. Off in tests (no network there).
   final bool brandFonts;
@@ -40,29 +43,39 @@ class StockLensApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScope(
       state: state,
-      child: MaterialApp(
-        title: 'StockLens',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light, brandFonts: brandFonts),
-        darkTheme: buildTheme(Brightness.dark, brandFonts: brandFonts),
-        themeMode: themeMode,
-        initialRoute: Routes.home,
-        routes: {
-          Routes.home: (_) => const RootGate(),
-          Routes.count: (_) => const CountScreen(),
-          Routes.results: (_) => const ResultsScreen(),
-          Routes.about: (_) => const AboutScreen(),
-          Routes.onboarding: (_) => const OnboardingScreen(),
-        },
-        onGenerateRoute: (settings) => switch (settings.name) {
-          Routes.scanDetail => MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) =>
-                ScanDetailScreen(scan: settings.arguments! as ShelfScan),
-          ),
-          _ => null,
-        },
+      child: ListenableBuilder(
+        listenable: state.settings,
+        builder: (context, _) => _app(themeMode ?? state.settings.themeMode),
       ),
+    );
+  }
+
+  Widget _app(ThemeMode mode) {
+    return MaterialApp(
+      title: 'StockLens',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light, brandFonts: brandFonts),
+      darkTheme: buildTheme(Brightness.dark, brandFonts: brandFonts),
+      themeMode: mode,
+      // Cross-fade colors when the theme changes.
+      themeAnimationDuration: Motion.slow,
+      themeAnimationCurve: Motion.curve,
+      initialRoute: Routes.home,
+      routes: {
+        Routes.home: (_) => const RootGate(),
+        Routes.count: (_) => const CountScreen(),
+        Routes.results: (_) => const ResultsScreen(),
+        Routes.about: (_) => const AboutScreen(),
+        Routes.onboarding: (_) => const OnboardingScreen(),
+      },
+      onGenerateRoute: (settings) => switch (settings.name) {
+        Routes.scanDetail => MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) =>
+              ScanDetailScreen(scan: settings.arguments! as ShelfScan),
+        ),
+        _ => null,
+      },
     );
   }
 }

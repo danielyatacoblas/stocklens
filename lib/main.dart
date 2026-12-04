@@ -9,6 +9,7 @@ import 'domain/detector.dart';
 import 'domain/device.dart';
 import 'infrastructure/camera/camera_frame_source.dart';
 import 'infrastructure/device/file_onboarding_store.dart';
+import 'infrastructure/device/file_preferences_store.dart';
 import 'infrastructure/device/platform_device.dart';
 import 'infrastructure/export/result_exporter.dart';
 import 'infrastructure/fake/demo_detector.dart';
@@ -51,7 +52,10 @@ Future<void> main() async {
     writer: const BenchmarkFileWriter(),
     tickerFactory: RealTicker.new,
     onboarding: const FileOnboardingStore(),
+    preferences: const FilePreferencesStore(),
     npuRuntimeBundled: _npuRuntimeBundled,
   );
-  runApp(StockLensApp(state: AppState(deps), brandFonts: true));
+  final state = AppState(deps);
+  await state.loadPreferences();
+  runApp(StockLensApp(state: state, brandFonts: true));
 }

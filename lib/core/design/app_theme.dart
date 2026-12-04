@@ -20,7 +20,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
   });
 
   static const light = BrandColors(
-    header: Brand.teal,
+    header: Brand.tealDeep,
     headerInk: Colors.white,
     accent: Brand.yellow,
     accentInk: Brand.ink,
@@ -79,8 +79,8 @@ ThemeData buildAppTheme(Brightness brightness, {bool brandFonts = false}) {
         seedColor: Brand.teal,
         brightness: brightness,
       ).copyWith(
-        primary: dark ? const Color(0xFF3CC3CF) : Brand.teal,
-        onPrimary: Colors.white,
+        primary: dark ? const Color(0xFF3CC3CF) : Brand.tealDeep,
+        onPrimary: dark ? Brand.ink : Colors.white,
         secondary: Brand.yellow,
         onSecondary: Brand.ink,
         surface: dark ? Brand.surfaceDark : Brand.surface,
@@ -131,8 +131,8 @@ ThemeData buildAppTheme(Brightness brightness, {bool brandFonts = false}) {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: Brand.teal,
-      foregroundColor: Colors.white,
+      backgroundColor: dark ? const Color(0xFF3CC3CF) : Brand.tealDeep,
+      foregroundColor: dark ? Brand.ink : Colors.white,
       elevation: 6,
       highlightElevation: 10,
       shape: const StadiumBorder(),

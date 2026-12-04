@@ -7,6 +7,7 @@ import '../../core/design/design.dart';
 import '../../domain/accelerator.dart';
 import '../format.dart';
 import '../widgets/accelerator_selector.dart';
+import '../widgets/appearance_card.dart';
 import '../widgets/common.dart';
 
 /// COCO labels that make sense on a store shelf.
@@ -53,6 +54,8 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const AppearanceCard(),
+                    const SizedBox(height: Space.md),
                     _scanning(context, state),
                     const SizedBox(height: Space.md),
                     SectionCard(

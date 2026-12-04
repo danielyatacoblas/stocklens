@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:stocklens_bench/app/app_state.dart';
 import 'package:stocklens_bench/domain/device.dart';
 import 'package:stocklens_bench/infrastructure/export/result_exporter.dart';
+import 'package:stocklens_bench/infrastructure/export/shelf_report_export.dart';
 import 'package:stocklens_bench/infrastructure/fake/demo_detector.dart';
 import 'package:stocklens_bench/infrastructure/fake/still_frame_source.dart';
 
@@ -22,6 +23,7 @@ AppDependencies testDeps({
   FakeThermal? thermal,
   DemoDetectorFactory? factory,
   Directory? exportDir,
+  ShelfReportWriter? reportWriter,
   DateTime Function()? clock,
   OnboardingStore onboarding = const MemoryOnboardingStore(done: true),
   PreferencesStore preferences = const MemoryPreferencesStore(),
@@ -36,6 +38,7 @@ AppDependencies testDeps({
     writer: BenchmarkFileWriter(
       directory: exportDir ?? Directory.systemTemp.createTempSync('stocklens'),
     ),
+    reportWriter: reportWriter ?? FakeShelfReportWriter(),
     tickerFactory: () => t,
     clock: clock ?? () => testNow,
     onboarding: onboarding,

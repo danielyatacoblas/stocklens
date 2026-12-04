@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../a11y.dart';
 import '../app_theme.dart';
 import '../tokens.dart';
 
@@ -51,43 +52,55 @@ class BrandHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  if (leading != null) ...[
-                    leading!,
-                    const SizedBox(width: Space.sm),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (eyebrow != null)
-                          Text(
-                            eyebrow!,
-                            style: t.bodyMedium?.copyWith(
-                              color: c.headerInk.withValues(alpha: 0.8),
+              LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    if (leading != null) ...[
+                      leading!,
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (eyebrow != null)
+                            Text(
+                              eyebrow!,
+                              style: t.bodyMedium?.copyWith(color: c.headerInk),
+                            ),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: t.headlineSmall?.copyWith(
+                                color: c.headerInk,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        Text(
-                          title,
-                          style: t.headlineSmall?.copyWith(color: c.headerInk),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: Space.xxs),
-                          Text(
-                            subtitle!,
-                            style: t.bodyMedium?.copyWith(
-                              color: c.headerInk.withValues(alpha: 0.85),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: Space.xxs),
+                            Text(
+                              subtitle!,
+                              style: t.bodyMedium?.copyWith(color: c.headerInk),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  ?trailing,
-                ],
+                    if (trailing != null)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          // Only with large text: keeps room for the title.
+                          maxWidth: textGrowth(context) > 1
+                              ? box.maxWidth * 0.45
+                              : double.infinity,
+                        ),
+                        child: trailing,
+                      ),
+                  ],
+                ),
               ),
               if (bottom != null) ...[
                 const SizedBox(height: Space.lg),
@@ -158,7 +171,13 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
           ),
           if (action != null)
             TextButton(onPressed: onAction, child: Text(action!)),
@@ -166,6 +185,42 @@ class SectionHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [lead] fills the row; [trail] keeps its natural width. With large text
+/// [trail] is capped at half the row and wraps, so nothing overflows.
+class SplitRow extends StatelessWidget {
+  const SplitRow({
+    super.key,
+    required this.lead,
+    required this.trail,
+    this.gap = 0,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+  });
+
+  final Widget lead;
+  final Widget trail;
+  final double gap;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Row(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        Expanded(child: lead),
+        SizedBox(width: gap),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: textGrowth(context) > 1
+                ? box.maxWidth / 2
+                : double.infinity,
+          ),
+          child: trail,
+        ),
+      ],
+    ),
+  );
 }
 
 /// Rounded tinted square with an icon, used in stat tiles and list rows.
@@ -192,28 +247,67 @@ class IconBadge extends StatelessWidget {
 }
 
 /// Small rounded label ("SAMPLE DATA", "Restock 12").
+///
+/// Tinted tags keep their text at AA contrast (4.5:1) on the tint: the text
+/// color is nudged darker (light theme) or lighter (dark theme) when needed.
+/// [surface] is what the tag sits on; by default the worse of the page
+/// background and the card color.
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key, this.color, this.filled = false, this.icon});
+  const Tag(
+    this.text, {
+    super.key,
+    this.color,
+    this.filled = false,
+    this.icon,
+    this.surface,
+  });
 
   final String text;
   final Color? color;
   final bool filled;
   final IconData? icon;
+  final Color? surface;
+
+  static const _tint = 0.12;
 
   @override
   Widget build(BuildContext context) {
-    final col = color ?? Theme.of(context).colorScheme.primary;
-    final fg = filled
-        ? (col.computeLuminance() > 0.5 ? Brand.ink : Colors.white)
-        : col;
+    final theme = Theme.of(context);
+    final col = color ?? theme.colorScheme.primary;
+    Color bg;
+    Color fg;
+    BoxBorder? border;
+    if (filled) {
+      bg = col;
+      fg = col.computeLuminance() > 0.5 ? Brand.ink : Colors.white;
+    } else {
+      final dark = theme.brightness == Brightness.dark;
+      final base =
+          surface ??
+          (dark ? BrandColors.of(context).card : theme.scaffoldBackgroundColor);
+      bg = col.withValues(alpha: _tint);
+      fg = readableOn(col, Color.alphaBlend(bg, base));
+      if (contrastRatio(fg, Color.alphaBlend(bg, base)) < 4.5) {
+        // The tint itself costs too much contrast (white on teal): outline.
+        bg = Colors.transparent;
+        fg = readableOn(col, base);
+        border = Border.all(color: col.withValues(alpha: 0.5));
+      }
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      // The 1 dp outline replaces 1 dp of padding: same size either way.
+      padding: border == null
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+          : const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: filled ? col : col.withValues(alpha: 0.12),
+        color: bg,
+        border: border,
         borderRadius: Radii.all(Radii.pill),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      // Wrap, not Row: with large text the label wraps instead of
+      // overflowing.
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (icon != null) ...[
             Icon(icon, size: 14, color: fg),
@@ -221,8 +315,10 @@ class Tag extends StatelessWidget {
           ],
           Text(
             text,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: fg, fontWeight: FontWeight.w800),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),

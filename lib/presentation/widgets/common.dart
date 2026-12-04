@@ -37,7 +37,12 @@ class SectionCard extends StatelessWidget {
                 IconBadge(icon!, size: 32),
                 const SizedBox(width: Space.sm),
               ],
-              Expanded(child: Text(title, style: t.titleMedium)),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(title, style: t.titleMedium),
+                ),
+              ),
               ?trailing,
             ],
           ),
@@ -111,7 +116,7 @@ class DurationSelector extends StatelessWidget {
     final current = settings.benchmarkDuration.inSeconds;
     return Wrap(
       spacing: Space.xs,
-      runSpacing: Space.xs,
+      runSpacing: 0,
       children: [
         for (final s in options)
           PillChip(

@@ -122,22 +122,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemBuilder: (context, i) => _PageBody(page: _pages[i]),
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < _pages.length; i++)
-                  AnimatedContainer(
-                    duration: Motion.normal,
-                    curve: Motion.curve,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: i == _page ? 26 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: i == _page ? scheme.primary : c.line,
-                      borderRadius: Radii.all(Radii.pill),
+            Semantics(
+              label: 'Page ${_page + 1} of ${_pages.length}',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _pages.length; i++)
+                    AnimatedContainer(
+                      duration: Motion.normal,
+                      curve: Motion.curve,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: i == _page ? 26 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _page ? scheme.primary : c.line,
+                        borderRadius: Radii.all(Radii.pill),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -198,7 +201,14 @@ class _PageBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.xs),
-          Text(page.title, style: t.headlineSmall, textAlign: TextAlign.center),
+          Semantics(
+            header: true,
+            child: Text(
+              page.title,
+              style: t.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+          ),
           const SizedBox(height: Space.sm),
           Text(
             page.body,

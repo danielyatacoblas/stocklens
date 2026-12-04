@@ -161,21 +161,26 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        IconBadge(icon, color: color, size: 36),
-        const SizedBox(height: Space.sm),
-        AnimatedCount(
-          value,
-          suffix: suffix,
-          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        Text(
-          label,
-          style: t.bodySmall?.copyWith(color: BrandColors.of(context).inkSoft),
-        ),
-      ],
+    // Read as one item ("12 Scans"), not as two loose strings.
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconBadge(icon, color: color, size: 36),
+          const SizedBox(height: Space.sm),
+          AnimatedCount(
+            value,
+            suffix: suffix,
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          Text(
+            label,
+            style: t.bodySmall?.copyWith(
+              color: BrandColors.of(context).inkSoft,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

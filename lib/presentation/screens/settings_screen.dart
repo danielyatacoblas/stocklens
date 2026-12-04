@@ -130,7 +130,7 @@ class SettingsScreen extends StatelessWidget {
           _label(context, 'Camera resolution'),
           Wrap(
             spacing: Space.xs,
-            runSpacing: Space.xs,
+            runSpacing: 0,
             children: [
               for (final (v, l) in const [
                 ('low', 'Low'),
@@ -172,7 +172,7 @@ class SettingsScreen extends StatelessWidget {
           _label(context, 'Products to count'),
           Wrap(
             spacing: Space.xs,
-            runSpacing: Space.xs,
+            runSpacing: 0,
             children: [
               for (final l in shelfLabels)
                 PillChip(

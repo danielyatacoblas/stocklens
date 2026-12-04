@@ -3,7 +3,13 @@ import 'package:material_ui/material_ui.dart';
 /// Design tokens: the only place raw colors, radii, spacing and motion live.
 /// Screens and components read these (or the ThemeData built from them).
 abstract final class Brand {
+  /// Brand teal for graphics and large shapes (3.4:1 on white: AA for
+  /// non-text UI, not for text).
   static const teal = Color(0xFF0E9AA7);
+
+  /// Text-safe teal: header background and primary actions (5.0:1 with
+  /// white, 4.6:1 as text on [background]). WCAG AA.
+  static const tealDeep = Color(0xFF097B85);
   static const tealDark = Color(0xFF0A7882);
   static const tealSoft = Color(0xFFE3F5F6);
   static const yellow = Color(0xFFFFC83D);
@@ -14,9 +20,10 @@ abstract final class Brand {
   static const background = Color(0xFFF3F6F7);
   static const surface = Color(0xFFFFFFFF);
   static const line = Color(0xFFE4EAED);
-  static const success = Color(0xFF1F9D6B);
-  static const warning = Color(0xFFF59E0B);
-  static const danger = Color(0xFFE5484D);
+  // Status colors are used as text and as bars: all reach 4.5:1 on white.
+  static const success = Color(0xFF167A55);
+  static const warning = Color(0xFFB45309);
+  static const danger = Color(0xFFC8333A);
 
   // Dark scheme.
   static const backgroundDark = Color(0xFF0D1417);

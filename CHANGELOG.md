@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+Themes.
+
+### Added
+- Light, dark and "follow the system" themes, picked in Settings → Appearance. The choice is saved on the device and restored at launch.
+- Animated theme transition.
+- Contrast test: every text/background pair in both themes meets WCAG AA (≥ 4.5:1).
+- Light and dark screenshots and a theme-switch clip in the README.
+
+### Changed
+- Application id and package are now `io.github.danielyatacoblas.stocklens` (Android) and the matching iOS bundle id. Uninstall a v0.1.0 build before installing this one.
+- Copyright and author: danielyatacoblas.
+- Light header and primary actions use a deeper teal (`#097B85`) so white text passes AA; status colours darkened for the same reason.
+- Goldens regenerated for both themes.
+
 ## [0.1.0] - 2026-12-04
 
 First public release: the MVP.
@@ -21,5 +37,6 @@ First public release: the MVP.
 - Unit, widget, golden and integration tests; CI on GitHub Actions; Android 16 KB page check.
 - Architecture docs and ADRs.
 
-[Unreleased]: https://github.com/danielyatacoblas/stocklens/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/danielyatacoblas/stocklens/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/danielyatacoblas/stocklens/releases/tag/v0.1.0

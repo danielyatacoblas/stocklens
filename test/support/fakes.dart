@@ -24,6 +24,7 @@ AppDependencies testDeps({
   Directory? exportDir,
   DateTime Function()? clock,
   OnboardingStore onboarding = const MemoryOnboardingStore(done: true),
+  PreferencesStore preferences = const MemoryPreferencesStore(),
 }) {
   final t = ticker ?? FakeTicker();
   return AppDependencies(
@@ -38,5 +39,6 @@ AppDependencies testDeps({
     tickerFactory: () => t,
     clock: clock ?? () => testNow,
     onboarding: onboarding,
+    preferences: preferences,
   );
 }

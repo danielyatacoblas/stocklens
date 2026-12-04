@@ -67,6 +67,8 @@ flutter:
   assets:
     # Model files are fetched by tool/fetch_models.dart (not committed).
     - assets/models/
+    # Manrope (OFL), bundled: google_fonts finds these before any download.
+    - assets/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

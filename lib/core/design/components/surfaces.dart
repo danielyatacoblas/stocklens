@@ -64,9 +64,7 @@ class BrandHeader extends StatelessWidget {
                         if (eyebrow != null)
                           Text(
                             eyebrow!,
-                            style: t.bodyMedium?.copyWith(
-                              color: c.headerInk.withValues(alpha: 0.8),
-                            ),
+                            style: t.bodyMedium?.copyWith(color: c.headerInk),
                           ),
                         Text(
                           title,
@@ -78,9 +76,7 @@ class BrandHeader extends StatelessWidget {
                           const SizedBox(height: Space.xxs),
                           Text(
                             subtitle!,
-                            style: t.bodyMedium?.copyWith(
-                              color: c.headerInk.withValues(alpha: 0.85),
-                            ),
+                            style: t.bodyMedium?.copyWith(color: c.headerInk),
                           ),
                         ],
                       ],

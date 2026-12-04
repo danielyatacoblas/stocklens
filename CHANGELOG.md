@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Pill chips keep their 40 dp look but take taps in a 48 dp target and announce selected/enabled state; theme chips stay tappable with a screen reader.
 - Tinted tags darken or outline their text when needed to reach 4.5:1 contrast.
 - Shelf report cards, the header tags and row trailers grow or wrap with the system text size instead of overflowing; with large text the scan detail gauge sits above its numbers.
+- Startup: the model (13.8 MB) is read right after the first frame instead of before it (`LazyDetectorFactory`). `--dart-define=EAGER_MODEL=true` keeps the old order for A/B; `tool/measure_startup.sh` and `docs/performance.md` have the method and the emulator numbers.
 
 ## [0.2.1] - 2026-12-04
 

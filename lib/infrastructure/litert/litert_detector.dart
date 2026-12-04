@@ -81,6 +81,20 @@ class LiteRtDetectorFactory implements DetectorFactory {
     );
   }
 
+  /// Whether the model asset is bundled, without reading it: only the asset
+  /// manifest is loaded (a few KB), so this is cheap at startup.
+  static Future<bool> isInstalled(
+    AssetBundle bundle, {
+    ModelSpec spec = ModelSpec.efficientDetLite0,
+  }) async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(bundle);
+      return manifest.listAssets().contains(spec.asset);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<List<String>> _loadLabels(
     AssetBundle bundle,
     ModelSpec spec,

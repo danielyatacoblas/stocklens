@@ -34,13 +34,15 @@ const csvHeader = [
   'error',
 ];
 
+/// One CSV cell with RFC 4180 quoting: wrapped in quotes when it holds a
+/// comma, quote or line break, inner quotes doubled. Null is empty.
+String csvCell(Object? v) {
+  final t = v == null ? '' : '$v';
+  return t.contains(RegExp(r'[",\n\r]')) ? '"${t.replaceAll('"', '""')}"' : t;
+}
+
 /// One CSV row per accelerator run. RFC 4180 quoting.
 String benchmarkToCsv(BenchmarkSession s) {
-  String q(Object? v) {
-    final t = v == null ? '' : '$v';
-    return t.contains(RegExp(r'[",\n\r]')) ? '"${t.replaceAll('"', '""')}"' : t;
-  }
-
   String f(double? v, [int digits = 2]) =>
       v == null ? '' : v.toStringAsFixed(digits);
 
@@ -76,7 +78,7 @@ String benchmarkToCsv(BenchmarkSession s) {
       r.error,
     ]);
   }
-  return '${rows.map((r) => r.map(q).join(',')).join('\r\n')}\r\n';
+  return '${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n';
 }
 
 String benchmarkToJson(BenchmarkSession s) =>

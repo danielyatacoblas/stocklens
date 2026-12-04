@@ -1,20 +1,25 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
 import '../../core/design/design.dart';
 import '../../domain/entities/shelf_scan.dart';
+import '../../infrastructure/export/shelf_report_export.dart';
 import '../illustrations/entrance.dart';
 
-/// One sentence a stocker can act on: "Bring 12 Bottles and 4 Cups."
-String restockSentence(ShelfScan scan) {
-  final missing = scan.missing.entries.toList()
-    ..sort(
+/// Missing units per label, most missing first, then by label.
+List<MapEntry<String, int>> _missingSorted(ShelfScan scan) =>
+    scan.missing.entries.toList()..sort(
       (a, b) => b.value != a.value
           ? b.value.compareTo(a.value)
           : a.key.compareTo(b.key),
     );
+
+/// One sentence a stocker can act on: "Bring 12 Bottles and 4 Cups."
+String restockSentence(ShelfScan scan) {
+  final missing = _missingSorted(scan);
   if (missing.isEmpty) return 'Shelf is full: nothing to restock.';
   final parts = [
     for (final e in missing) '${e.value} ${productName(e.key, count: e.value)}',
@@ -24,6 +29,14 @@ String restockSentence(ShelfScan scan) {
       : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
   return 'Bring $list.';
 }
+
+/// Plain-text restock list for the clipboard: the [restockSentence], then one
+/// "- Product: units" line per missing product, most missing first.
+String restockClipboardText(ShelfScan scan) => [
+  restockSentence(scan),
+  for (final e in _missingSorted(scan))
+    '- ${productName(e.key, count: 1)}: ${e.value}',
+].join('\n');
 
 /// Restock report for one shelf scan: how full it is, what is missing per
 /// product, and how this shelf has trended over the last scans.
@@ -50,6 +63,33 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
     });
   }
 
+  bool _exporting = false;
+
+  Future<void> _copy() async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(
+      ClipboardData(text: restockClipboardText(widget.scan)),
+    );
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Restock list copied')),
+    );
+  }
+
+  Future<void> _export(ShelfReportWriter writer) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exporting = true);
+    try {
+      final file = await writer.write(widget.scan, productName: productName);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Report saved to ${file.path}')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scan = widget.scan;
@@ -61,7 +101,15 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
 
     final sections = <Widget>[
       _HeroCard(scan: scan, shown: _shown),
-      _RestockCard(scan: scan),
+      _RestockCard(
+        scan: scan,
+        onCopy: _copy,
+        onExport: _exporting
+            ? null
+            : () => _export(
+                state?.deps.reportWriter ?? const ShelfReportWriter(),
+              ),
+      ),
       _ProductsCard(scan: scan),
       _MetaRow(scan: scan),
       _TrendCard(scan: scan, history: history),
@@ -258,9 +306,17 @@ class _RingPainter extends CustomPainter {
 }
 
 class _RestockCard extends StatelessWidget {
-  const _RestockCard({required this.scan});
+  const _RestockCard({
+    required this.scan,
+    required this.onCopy,
+    required this.onExport,
+  });
 
   final ShelfScan scan;
+  final VoidCallback onCopy;
+
+  /// Null while a report is being saved.
+  final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -275,38 +331,111 @@ class _RestockCard extends StatelessWidget {
         c.card,
       ),
       shadow: false,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IconBadge(
-            full ? Icons.check_circle_rounded : Icons.local_shipping_rounded,
-            color: full ? c.success : c.warning,
-          ),
-          const SizedBox(width: Space.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBadge(
+                full
+                    ? Icons.check_circle_rounded
+                    : Icons.local_shipping_rounded,
+                color: full ? c.success : c.warning,
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: Text('Restock list', style: t.titleSmall)),
-                    if (!full)
-                      Text(
-                        '${scan.missingTotal} units',
-                        style: t.labelLarge?.copyWith(color: c.inkSoft),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('Restock list', style: t.titleSmall),
+                        ),
+                        if (!full)
+                          Text(
+                            '${scan.missingTotal} units',
+                            style: t.labelLarge?.copyWith(color: c.inkSoft),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xxs),
+                    Text(
+                      restockSentence(scan),
+                      key: const ValueKey('restock-sentence'),
+                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ],
                 ),
-                const SizedBox(height: Space.xxs),
-                Text(
-                  restockSentence(scan),
-                  key: const ValueKey('restock-sentence'),
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            children: [
+              _ReportAction(
+                key: const ValueKey('restock-copy'),
+                icon: Icons.content_copy_rounded,
+                label: 'Copy list',
+                tooltip: 'Copy the restock list to the clipboard',
+                onPressed: onCopy,
+              ),
+              _ReportAction(
+                key: const ValueKey('restock-export'),
+                icon: Icons.file_download_outlined,
+                label: 'Export CSV',
+                tooltip: 'Save this scan as a CSV file',
+                onPressed: onExport,
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Outlined pill action of the restock card. The theme gives it a 52 dp
+/// height; the tooltip doubles as its screen reader label.
+class _ReportAction extends StatelessWidget {
+  const _ReportAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BrandColors.of(context);
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: tooltip,
+        button: true,
+        enabled: onPressed != null,
+        excludeSemantics: true,
+        onTap: onPressed,
+        child: OutlinedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20),
+          label: Text(label),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            backgroundColor: c.card.withValues(alpha: 0.6),
+            side: BorderSide(color: c.line),
+          ),
+        ),
       ),
     );
   }

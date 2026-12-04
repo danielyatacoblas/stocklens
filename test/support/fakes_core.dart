@@ -1,4 +1,35 @@
+import 'dart:io';
+
 import 'package:stocklens_bench/domain/device.dart';
+import 'package:stocklens_bench/domain/entities/shelf_scan.dart';
+import 'package:stocklens_bench/infrastructure/export/shelf_report_export.dart';
+
+/// Records each report instead of touching the disk (widget tests run in a
+/// fake-async zone where real file IO never completes).
+class FakeShelfReportWriter implements ShelfReportWriter {
+  FakeShelfReportWriter({this.folder = '/fake/reports'});
+
+  final String folder;
+
+  /// CSV text of every report "saved", oldest first.
+  final List<String> saved = [];
+
+  @override
+  Directory? get directory => Directory(folder);
+
+  @override
+  Future<File> write(
+    ShelfScan scan, {
+    String Function(String label)? productName,
+  }) async {
+    saved.add(
+      productName == null
+          ? shelfScanCsv(scan)
+          : shelfScanCsv(scan, productName: productName),
+    );
+    return File('$folder/${shelfReportFileName(scan)}');
+  }
+}
 
 /// Manual clock: [wait] advances time instantly.
 class FakeTicker implements Ticker {

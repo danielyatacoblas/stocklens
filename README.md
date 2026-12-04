@@ -48,6 +48,17 @@ A neighbourhood minimarket restocks every morning. Someone walks the aisles with
 
 **Value, in numbers (estimate).** Counting by hand ≈ 2.5 s per item (an assumption shown in the app, not a measurement). A 48-bottle shelf ≈ 2 minutes by hand vs ≈ 10 s with StockLens. Six shelves a day ≈ 10 minutes saved per morning round. The app computes its "time saved" figure from each scan's real duration and this stated assumption.
 
+## Light and dark
+
+Light, dark or "follow the system", picked in **Settings → Appearance**. The choice is saved on the device and the switch animates. Every text/background pair meets WCAG AA (≥ 4.5:1) in both themes, checked by a unit test; goldens cover both themes.
+
+| Light | Dark |
+|---|---|
+| <img src="docs/screenshots/01_store.png" width="260" alt="Store dashboard, light theme"> | <img src="docs/screenshots/dark/store.png" width="260" alt="Store dashboard, dark theme"> |
+| <img src="docs/screenshots/05_history.png" width="260" alt="History calendar, light theme"> | <img src="docs/screenshots/dark/history.png" width="260" alt="History calendar, dark theme"> |
+
+<p align="center"><img src="docs/theme-switch.gif" width="280" alt="Switching between light and dark themes in Settings"></p>
+
 ## Demo mode
 
 The app ships with a sample store (*Minimarket La Esquina*: 6 shelves, 3 weeks of scans) so every screen can be explored right away. Sample data is labelled and can be cleared in Settings. Without the model file, or with `--dart-define=DEMO=true`, a **simulated engine** draws detections on an illustrated sample shelf; every number it produces is marked as simulated.
@@ -181,6 +192,10 @@ Not used on purpose: Ultralytics / YOLO packages and weights (AGPL-3.0). The mod
 ## Roadmap
 
 Local persistence (SQLite) · custom model for a store's own products, with planograms per SKU · export of the restock list (PDF/WhatsApp) · thermal auto-throttling · gyroscope-stabilised boxes · second engine (`flutter_onnxruntime`) behind the same `Detector` interface.
+
+## Author
+
+[danielyatacoblas](https://github.com/danielyatacoblas)
 
 ## License
 

@@ -58,7 +58,7 @@ class AcceleratorSelector extends StatelessWidget {
       children: [
         Wrap(
           spacing: Space.xs,
-          runSpacing: Space.xs,
+          runSpacing: 0,
           children: [
             for (final choice in AcceleratorChoice.values)
               _maybeTooltip(

@@ -152,7 +152,7 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
           const SizedBox(height: Space.xs),
           Wrap(
             spacing: Space.xs,
-            runSpacing: Space.xs,
+            runSpacing: 0,
             children: [
               for (final k in AcceleratorKind.values) _chip(state, k, running),
             ],
@@ -203,7 +203,7 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
           const SizedBox(height: Space.xs),
           Wrap(
             spacing: Space.xs,
-            runSpacing: Space.xs,
+            runSpacing: 0,
             children: [
               PillChip(
                 key: const ValueKey('bench-input-still'),

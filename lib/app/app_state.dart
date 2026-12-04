@@ -7,6 +7,7 @@ import '../domain/detector.dart';
 import '../domain/device.dart';
 import '../domain/entities/benchmark_run.dart';
 import '../infrastructure/export/result_exporter.dart';
+import '../infrastructure/export/shelf_report_export.dart';
 import '../infrastructure/fake/still_frame_source.dart';
 import '../infrastructure/fake/demo_store.dart';
 import '../application/scan_repository.dart';
@@ -21,6 +22,7 @@ class AppDependencies {
     required this.deviceInfo,
     required this.writer,
     required this.tickerFactory,
+    this.reportWriter = const ShelfReportWriter(),
     this.onboarding = const MemoryOnboardingStore(done: true),
     this.preferences = const MemoryPreferencesStore(),
     this.clock = DateTime.now,
@@ -37,6 +39,9 @@ class AppDependencies {
   final ThermalSource thermal;
   final DeviceInfoSource deviceInfo;
   final BenchmarkFileWriter writer;
+
+  /// Saves a shelf's restock report as CSV.
+  final ShelfReportWriter reportWriter;
   final Ticker Function() tickerFactory;
 
   /// Remembers whether the onboarding was seen.

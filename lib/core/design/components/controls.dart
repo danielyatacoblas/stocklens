@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../a11y.dart';
 import '../app_theme.dart';
 import '../tokens.dart';
 
@@ -13,6 +14,7 @@ class PillChip extends StatelessWidget {
     this.icon,
     this.onHeader = false,
     this.enabled = true,
+    this.semanticLabel,
   });
 
   final String label;
@@ -23,6 +25,9 @@ class PillChip extends StatelessWidget {
   /// Styled for the teal header (translucent white when not selected).
   final bool onHeader;
   final bool enabled;
+
+  /// What screen readers announce instead of [label] ("Theme: Dark").
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +43,22 @@ class PillChip extends StatelessWidget {
         : onHeader
         ? Colors.white
         : scheme.onSurface;
+    // The pill stays 40 dp tall; TapTarget adds empty room up to 48 x 48 and
+    // the Semantics container makes that whole area the button.
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
+      onTap: semanticLabel != null && enabled ? onTap : null,
+      child: TapTarget(child: _pill(context, bg, fg)),
+    );
+  }
+
+  Widget _pill(BuildContext context, Color bg, Color fg) {
+    final c = BrandColors.of(context);
     return Opacity(
       opacity: enabled ? 1 : 0.45,
       child: AnimatedContainer(
@@ -57,8 +78,10 @@ class PillChip extends StatelessWidget {
             onTap: enabled ? onTap : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              // Wrap, not Row: with large text the label wraps instead of
+              // overflowing the screen.
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (icon != null) ...[
                     Icon(icon, size: 18, color: fg),

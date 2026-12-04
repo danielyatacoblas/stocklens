@@ -29,21 +29,16 @@ class AppearanceCard extends StatelessWidget {
           children: [
             Wrap(
               spacing: Space.xs,
-              runSpacing: Space.xs,
+              runSpacing: 0,
               children: [
                 for (final (mode, label, icon) in _options)
-                  Semantics(
+                  PillChip(
+                    key: ValueKey('theme-${mode.name}'),
+                    label: label,
+                    semanticLabel: 'Theme: $label',
+                    icon: icon,
                     selected: settings.themeMode == mode,
-                    button: true,
-                    label: 'Theme: $label',
-                    excludeSemantics: true,
-                    child: PillChip(
-                      key: ValueKey('theme-${mode.name}'),
-                      label: label,
-                      icon: icon,
-                      selected: settings.themeMode == mode,
-                      onTap: () => settings.themeMode = mode,
-                    ),
+                    onTap: () => settings.themeMode = mode,
                   ),
               ],
             ),

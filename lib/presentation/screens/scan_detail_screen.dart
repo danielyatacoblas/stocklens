@@ -1,20 +1,25 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
 import '../../core/design/design.dart';
 import '../../domain/entities/shelf_scan.dart';
+import '../../infrastructure/export/shelf_report_export.dart';
 import '../illustrations/entrance.dart';
 
-/// One sentence a stocker can act on: "Bring 12 Bottles and 4 Cups."
-String restockSentence(ShelfScan scan) {
-  final missing = scan.missing.entries.toList()
-    ..sort(
+/// Missing units per label, most missing first, then by label.
+List<MapEntry<String, int>> _missingSorted(ShelfScan scan) =>
+    scan.missing.entries.toList()..sort(
       (a, b) => b.value != a.value
           ? b.value.compareTo(a.value)
           : a.key.compareTo(b.key),
     );
+
+/// One sentence a stocker can act on: "Bring 12 Bottles and 4 Cups."
+String restockSentence(ShelfScan scan) {
+  final missing = _missingSorted(scan);
   if (missing.isEmpty) return 'Shelf is full: nothing to restock.';
   final parts = [
     for (final e in missing) '${e.value} ${productName(e.key, count: e.value)}',
@@ -24,6 +29,14 @@ String restockSentence(ShelfScan scan) {
       : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
   return 'Bring $list.';
 }
+
+/// Plain-text restock list for the clipboard: the [restockSentence], then one
+/// "- Product: units" line per missing product, most missing first.
+String restockClipboardText(ShelfScan scan) => [
+  restockSentence(scan),
+  for (final e in _missingSorted(scan))
+    '- ${productName(e.key, count: 1)}: ${e.value}',
+].join('\n');
 
 /// Restock report for one shelf scan: how full it is, what is missing per
 /// product, and how this shelf has trended over the last scans.
@@ -50,6 +63,33 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
     });
   }
 
+  bool _exporting = false;
+
+  Future<void> _copy() async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(
+      ClipboardData(text: restockClipboardText(widget.scan)),
+    );
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Restock list copied')),
+    );
+  }
+
+  Future<void> _export(ShelfReportWriter writer) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exporting = true);
+    try {
+      final file = await writer.write(widget.scan, productName: productName);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Report saved to ${file.path}')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scan = widget.scan;
@@ -61,7 +101,15 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
 
     final sections = <Widget>[
       _HeroCard(scan: scan, shown: _shown),
-      _RestockCard(scan: scan),
+      _RestockCard(
+        scan: scan,
+        onCopy: _copy,
+        onExport: _exporting
+            ? null
+            : () => _export(
+                state?.deps.reportWriter ?? const ShelfReportWriter(),
+              ),
+      ),
       _ProductsCard(scan: scan),
       _MetaRow(scan: scan),
       _TrendCard(scan: scan, history: history),
@@ -145,37 +193,45 @@ class _HeroCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = BrandColors.of(context);
     final fill = fillColor(context, scan.fillRate);
+    final gauge = _FillGauge(value: scan.fillRate, color: fill, track: c.line);
+    final numbers = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Items on shelf', style: t.labelLarge?.copyWith(color: c.inkSoft)),
+        AnimatedCount(shown, style: t.displaySmall),
+        Text(
+          'of ${scan.shelf.capacity} capacity',
+          style: t.bodyMedium?.copyWith(color: c.inkSoft),
+        ),
+        const SizedBox(height: Space.sm),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Tag(_status(scan.fillRate), color: fill),
+        ),
+      ],
+    );
+    // Large text: the gauge goes on top so the numbers get the full width.
+    final stacked = textGrowth(context) >= 1.5;
     return AppCard(
       key: const ValueKey('detail-hero'),
       padding: const EdgeInsets.all(Space.lg),
-      child: Row(
-        children: [
-          _FillGauge(value: scan.fillRate, color: fill, track: c.line),
-          const SizedBox(width: Space.lg),
-          Expanded(
-            child: Column(
+      child: stacked
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Items on shelf',
-                  style: t.labelLarge?.copyWith(color: c.inkSoft),
-                ),
-                AnimatedCount(shown, style: t.displaySmall),
-                Text(
-                  'of ${scan.shelf.capacity} capacity',
-                  style: t.bodyMedium?.copyWith(color: c.inkSoft),
-                ),
-                const SizedBox(height: Space.sm),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Tag(_status(scan.fillRate), color: fill),
-                ),
+                Center(child: gauge),
+                const SizedBox(height: Space.md),
+                numbers,
+              ],
+            )
+          : Row(
+              children: [
+                gauge,
+                const SizedBox(width: Space.lg),
+                Expanded(child: numbers),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -195,7 +251,7 @@ class _FillGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return TweenAnimationBuilder<double>(
+    final gauge = TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value),
       duration: Motion.counter,
       curve: Motion.curve,
@@ -203,25 +259,36 @@ class _FillGauge extends StatelessWidget {
         dimension: 108,
         child: CustomPaint(
           painter: _RingPainter(value: v, color: color, track: track),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${(v * 100).round()}%',
-                  style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  'full',
-                  style: t.labelSmall?.copyWith(
-                    color: BrandColors.of(context).inkSoft,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${(v * 100).round()}%',
+                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                ),
-              ],
+                  Text(
+                    'full',
+                    style: t.labelSmall?.copyWith(
+                      color: BrandColors.of(context).inkSoft,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+    return Semantics(
+      key: const ValueKey('fill-gauge'),
+      container: true,
+      label: 'Shelf fill',
+      value: '${(value * 100).round()}% full',
+      child: ExcludeSemantics(child: gauge),
     );
   }
 }
@@ -258,9 +325,17 @@ class _RingPainter extends CustomPainter {
 }
 
 class _RestockCard extends StatelessWidget {
-  const _RestockCard({required this.scan});
+  const _RestockCard({
+    required this.scan,
+    required this.onCopy,
+    required this.onExport,
+  });
 
   final ShelfScan scan;
+  final VoidCallback onCopy;
+
+  /// Null while a report is being saved.
+  final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -275,38 +350,111 @@ class _RestockCard extends StatelessWidget {
         c.card,
       ),
       shadow: false,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IconBadge(
-            full ? Icons.check_circle_rounded : Icons.local_shipping_rounded,
-            color: full ? c.success : c.warning,
-          ),
-          const SizedBox(width: Space.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBadge(
+                full
+                    ? Icons.check_circle_rounded
+                    : Icons.local_shipping_rounded,
+                color: full ? c.success : c.warning,
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: Text('Restock list', style: t.titleSmall)),
-                    if (!full)
-                      Text(
-                        '${scan.missingTotal} units',
-                        style: t.labelLarge?.copyWith(color: c.inkSoft),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('Restock list', style: t.titleSmall),
+                        ),
+                        if (!full)
+                          Text(
+                            '${scan.missingTotal} units',
+                            style: t.labelLarge?.copyWith(color: c.inkSoft),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xxs),
+                    Text(
+                      restockSentence(scan),
+                      key: const ValueKey('restock-sentence'),
+                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ],
                 ),
-                const SizedBox(height: Space.xxs),
-                Text(
-                  restockSentence(scan),
-                  key: const ValueKey('restock-sentence'),
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            children: [
+              _ReportAction(
+                key: const ValueKey('restock-copy'),
+                icon: Icons.content_copy_rounded,
+                label: 'Copy list',
+                tooltip: 'Copy the restock list to the clipboard',
+                onPressed: onCopy,
+              ),
+              _ReportAction(
+                key: const ValueKey('restock-export'),
+                icon: Icons.file_download_outlined,
+                label: 'Export CSV',
+                tooltip: 'Save this scan as a CSV file',
+                onPressed: onExport,
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Outlined pill action of the restock card. The theme gives it a 52 dp
+/// height; the tooltip doubles as its screen reader label.
+class _ReportAction extends StatelessWidget {
+  const _ReportAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BrandColors.of(context);
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: tooltip,
+        button: true,
+        enabled: onPressed != null,
+        excludeSemantics: true,
+        onTap: onPressed,
+        child: OutlinedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20),
+          label: Text(label),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            backgroundColor: c.card.withValues(alpha: 0.6),
+            side: BorderSide(color: c.line),
+          ),
+        ),
       ),
     );
   }
@@ -331,14 +479,16 @@ class _ProductsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text('Products', style: t.titleMedium)),
-              Text(
-                'counted / target',
-                style: t.labelSmall?.copyWith(color: c.inkSoft),
-              ),
-            ],
+          SplitRow(
+            lead: Semantics(
+              header: true,
+              child: Text('Products', style: t.titleMedium),
+            ),
+            trail: Text(
+              'counted / target',
+              textAlign: TextAlign.end,
+              style: t.labelSmall?.copyWith(color: c.inkSoft),
+            ),
           ),
           for (final l in labels) ...[
             const SizedBox(height: Space.md),
@@ -393,32 +543,29 @@ class _ProductRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      productName(label),
-                      style: t.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+              SplitRow(
+                lead: Text(
+                  productName(label),
+                  style: t.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trail: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$counted',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      TextSpan(
+                        text: goal == null ? '' : ' / $goal',
+                        style: TextStyle(color: c.inkSoft),
+                      ),
+                    ],
                   ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '$counted',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        TextSpan(
-                          text: goal == null ? '' : ' / $goal',
-                          style: TextStyle(color: c.inkSoft),
-                        ),
-                      ],
-                    ),
-                    style: t.bodyMedium,
-                  ),
-                ],
+                  textAlign: TextAlign.end,
+                  style: t.bodyMedium,
+                ),
               ),
               const SizedBox(height: 6),
               FillBar(
@@ -524,24 +671,26 @@ class _MetaTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return AppCard(
       padding: const EdgeInsets.all(Space.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IconBadge(icon, color: color, size: 32),
-          const SizedBox(height: Space.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: t.titleSmall, maxLines: 1),
-          ),
-          Text(
-            label,
-            style: t.labelSmall?.copyWith(
-              color: BrandColors.of(context).inkSoft,
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconBadge(icon, color: color, size: 32),
+            const SizedBox(height: Space.xs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: t.titleSmall, maxLines: 1),
             ),
-            maxLines: 1,
-          ),
-        ],
+            Text(
+              label,
+              style: t.labelSmall?.copyWith(
+                color: BrandColors.of(context).inkSoft,
+              ),
+              maxLines: 1,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -561,7 +710,6 @@ class _TrendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = BrandColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final last = history.take(7).toList().reversed.toList();
     final cap = scan.shelf.capacity == 0 ? 1 : scan.shelf.capacity;
     return AppCard(
@@ -570,60 +718,84 @@ class _TrendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text('Trend', style: t.titleMedium)),
-              Text(
-                'Last ${last.length} ${last.length == 1 ? 'scan' : 'scans'}',
-                style: t.labelSmall?.copyWith(color: c.inkSoft),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.md),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: Motion.slow,
-            curve: Motion.curve,
-            builder: (context, grow, _) => SizedBox(
-              height: 84,
-              child: CustomPaint(
-                painter: _BarsPainter(
-                  values: [for (final s in last) s.total / cap],
-                  highlight: last.indexWhere((s) => s.id == scan.id),
-                  grow: grow,
-                  color: scheme.primary.withValues(alpha: 0.28),
-                  highlightColor: c.accent,
-                  guide: c.line,
-                ),
-              ),
+          SplitRow(
+            lead: Semantics(
+              header: true,
+              child: Text('Trend', style: t.titleMedium),
+            ),
+            trail: Text(
+              'Last ${last.length} ${last.length == 1 ? 'scan' : 'scans'}',
+              textAlign: TextAlign.end,
+              style: t.labelSmall?.copyWith(color: c.inkSoft),
             ),
           ),
-          const SizedBox(height: Space.xs),
-          Row(
-            children: [
+          const SizedBox(height: Space.md),
+          // One label with every value instead of painted bars and loose
+          // numbers.
+          Semantics(
+            container: true,
+            label: [
+              'Items counted',
               for (final s in last)
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        '${s.total}',
-                        style: t.labelSmall?.copyWith(
-                          fontWeight: s.id == scan.id
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        '${s.takenAt.day}/${s.takenAt.month}',
-                        style: t.labelSmall?.copyWith(color: c.inkSoft),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+                '${s.total} on ${s.takenAt.day}/${s.takenAt.month}',
+            ].join(', '),
+            child: ExcludeSemantics(child: _bars(context, last, cap)),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _bars(BuildContext context, List<ShelfScan> last, int cap) {
+    final t = Theme.of(context).textTheme;
+    final c = BrandColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: Motion.slow,
+          curve: Motion.curve,
+          builder: (context, grow, _) => SizedBox(
+            height: 84,
+            child: CustomPaint(
+              painter: _BarsPainter(
+                values: [for (final s in last) s.total / cap],
+                highlight: last.indexWhere((s) => s.id == scan.id),
+                grow: grow,
+                color: scheme.primary.withValues(alpha: 0.28),
+                highlightColor: c.accent,
+                guide: c.line,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.xs),
+        Row(
+          children: [
+            for (final s in last)
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '${s.total}',
+                      style: t.labelSmall?.copyWith(
+                        fontWeight: s.id == scan.id
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      '${s.takenAt.day}/${s.takenAt.month}',
+                      style: t.labelSmall?.copyWith(color: c.inkSoft),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

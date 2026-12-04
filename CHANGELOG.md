@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Tinted tags darken or outline their text when needed to reach 4.5:1 contrast.
 - Shelf report cards, the header tags and row trailers grow or wrap with the system text size instead of overflowing; with large text the scan detail gauge sits above its numbers.
 
+## [0.2.1] - 2026-12-04
+
+### Fixed
+- Header eyebrow and subtitle (Store, History, Benchmark, Settings) were white at 80-85 % opacity on teal, about 3.8-4.3:1. They are now fully opaque and meet AA (≥ 4.5:1) in both themes. A widget test covers it.
+
 ## [0.2.0] - 2026-12-04
 
 Themes.
@@ -49,6 +54,7 @@ First public release: the MVP.
 - Unit, widget, golden and integration tests; CI on GitHub Actions; Android 16 KB page check.
 - Architecture docs and ADRs.
 
-[Unreleased]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/danielyatacoblas/stocklens/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/danielyatacoblas/stocklens/releases/tag/v0.1.0

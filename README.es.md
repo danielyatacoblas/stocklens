@@ -2,19 +2,39 @@
 
 **Cuenta los productos de un anaquel en segundos, desde el teléfono, sin internet y sin enviar fotos a ningún servidor.**
 
-![StockLens](docs/showcase.png)
+<p align="center"><img src="docs/demo.gif" width="280" alt="Demo de StockLens"></p>
 
-**Para quién:** bodegas, minimarkets y reponedores que cuentan stock a mano cada mañana.
+<p align="center">
+  <a href="https://github.com/danielyatacoblas/stocklens/releases/latest/download/stocklens-arm64-v8a.apk"><img alt="Descargar APK (arm64)" src="https://img.shields.io/badge/Descargar_APK-arm64--v8a-097B85?style=for-the-badge&logo=android&logoColor=white" height="52"></a>
+  <br><img src="docs/qr-download.svg" width="150" alt="Código QR de descarga">
+</p>
 
-**Problema:** contar un anaquel a mano toma minutos, todos los días, y queda en papel.
+**Problema:** en una bodega o minimarket se cuenta cada anaquel a mano todas las mañanas. Toma minutos por anaquel y el conteo queda en papel.
+
+**Para quién:** dueños de bodegas y minimarkets, reponedores y cadenas pequeñas. También sirve de referencia a ingenieros móviles que quieran ver visión on-device en Flutter.
 
 **Qué hace:**
-- Escanea un anaquel con la cámara: cajas sobre cada producto y un contador grande.
+- Escanea un anaquel con la cámara. Dibuja cajas sobre cada producto y muestra un contador grande.
 - Arma un reporte de reposición por anaquel: % de llenado, unidades que faltan por producto y una frase de reposición ("Trae 12 botellas y 4 tazas").
-- Panel de la tienda: escaneos de la semana, ítems contados y tiempo ahorrado (estimado con 2,5 s por ítem contado a mano), filtros por categoría.
+- Exporta el reporte a CSV y copia la lista de reposición al portapapeles.
+- Panel de la tienda con escaneos de la semana, ítems contados y tiempo ahorrado. El tiempo ahorrado es un estimado: supone 2,5 s por ítem contado a mano.
 - Historial con calendario.
-- Benchmark "pro": el mismo modelo en CPU, GPU y NPU con latencia p50/p95, FPS, curva térmica y exportación CSV/JSON.
+- Tema claro, oscuro o "según el sistema". Contraste AA en los dos temas.
+- Accesible: áreas táctiles de 48 dp, etiquetas para lector de pantalla y texto al 200 %.
+- Benchmark "pro": corre el mismo modelo en CPU, GPU y NPU con latencia p50/p95, FPS, curva térmica y exportación CSV/JSON.
 
-**Técnica:** Flutter, inferencia en un isolate con LiteRT (`flutter_litert`) y EfficientDet-Lite0 (Apache-2.0). Fallback NPU → GPU → CPU con el motivo de cada salto. Sistema de diseño propio en `lib/core/design`. Tests unitarios, de widget y golden. Android 16 KB verificado.
+**Técnica:**
+- Flutter, con la inferencia en un isolate usando LiteRT (`flutter_litert` `CompiledModel`) y EfficientDet-Lite0 (Apache-2.0).
+- Fallback NPU → GPU → CPU, con el motivo de cada salto visible en la app.
+- El modelo se carga después del primer frame.
+- Sistema de diseño propio, con tests unitarios, de widget, golden, de accesibilidad e integración.
+- CI en GitHub Actions. Android 16 KB verificado. APK firmados con `SHA256SUMS.txt`.
 
-**Estado:** MVP completo con tienda de ejemplo (modo demo). Faltan las mediciones en teléfonos reales y el build de iOS en una Mac. Detalle en [README.md](README.md) (inglés) y en `../PROGRESO.md`.
+**Flujo de ramas:** gitflow. Las ramas `feature/*` entran a `develop`, luego a `staging` y luego a `main`, siempre con PR y CI en verde. Los `hotfix/*` salen de `main` y vuelven a `develop`. Cada versión lleva su tag y su Release.
+
+**Estado:**
+- Versión v0.3.0, probada en emulador.
+- Faltan las mediciones en teléfonos reales y el build de iOS, que necesita una Mac.
+- La ruta a Google Play y App Store, con costos y fuentes, está en el [README](README.md#road-to-google-play-and-the-app-store) (en inglés).
+
+**Autor:** [danielyatacoblas](https://github.com/danielyatacoblas)

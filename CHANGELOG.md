@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+Polish: export, accessibility, faster startup.
+
 ### Added
 - Restock report: "Export CSV" saves the scan as `stocklens-<shelf>-<yyyyMMdd-HHmm>.csv` in the app documents folder (`reports/`): one row per product with counted, capacity and missing units, plus a total row. The saved path is shown in a snackbar.
 - Restock report: "Copy list" copies the restock sentence and one line per missing product to the clipboard.
@@ -55,7 +59,8 @@ First public release: the MVP.
 - Unit, widget, golden and integration tests; CI on GitHub Actions; Android 16 KB page check.
 - Architecture docs and ADRs.
 
-[Unreleased]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/danielyatacoblas/stocklens/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/danielyatacoblas/stocklens/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/danielyatacoblas/stocklens/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/danielyatacoblas/stocklens/releases/tag/v0.1.0

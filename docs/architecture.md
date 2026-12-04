@@ -81,15 +81,20 @@ sequenceDiagram
 
 `probeAccelerators(DeviceInfo)` removes options that cannot work (NPU needs Qualcomm HTP, API 31+, arm64 and a bundled vendor runtime; Core ML NPU needs iOS 16). `openWithFallback` then tries the remaining ones in order NPU → GPU → CPU. A build that throws, or a runtime that silently places the whole graph on CPU, counts as a fallback and is shown to the user with its reason. GPU/NPU outputs are compared once with a plain CPU interpreter (`verifyCompiledModel`, 1 % tolerance). See [ADR 0002](adr/0002-accelerator-fallback-chain.md).
 
+## Startup
+
+`main()` checks the asset manifest for the model (a few KB) instead of reading it. The first frame is drawn, then `LazyDetectorFactory.warmUp()` reads the 13.8 MB model in the background, so the first scan rarely waits. `--dart-define=EAGER_MODEL=true` restores the old order for A/B. See [performance.md](performance.md).
+
 ## Dependency injection
 
-`AppDependencies` holds every platform touchpoint: detector factory, camera, still-frame source, thermal and device sources, file writer, clock, ticker and onboarding store. `main.dart` wires the real ones; tests wire fakes (`test/support/`). `AppScope` (an `InheritedNotifier`) exposes `AppState` to the tree. No service locator, no codegen ([ADR 0004](adr/0004-state-management.md)).
+`AppDependencies` holds every platform touchpoint: detector factory, camera, still-frame source, thermal and device sources, benchmark and shelf-report file writers, clock, ticker, onboarding and preferences stores. `main.dart` wires the real ones; tests wire fakes (`test/support/`). `AppScope` (an `InheritedNotifier`) exposes `AppState` to the tree. No service locator, no codegen ([ADR 0004](adr/0004-state-management.md)).
 
 ## Error handling
 
 | Failure | Handling |
 |---|---|
 | Model file missing | App starts with the simulated engine; every screen says "Simulated". |
+| Model read fails after startup | `LazyDetectorFactory` reports it on the next scan and retries the read ([performance](performance.md)). |
 | Accelerator cannot be built | Next accelerator in the chain; reason shown in the UI and kept in the benchmark export. |
 | Camera missing or permission denied | Still sample-shelf frames, with a banner explaining why. |
 | Inference error on a frame | Reported in the scan sheet; the pipeline frees the slot and keeps going. |
@@ -102,7 +107,8 @@ sequenceDiagram
 |---|---|---|
 | Unit | `test/unit` | Image conversion with fixed images, anchors and output layouts, NMS, percentiles, fallback chain, capability probe, backpressure, benchmark runner on a fake clock, export, isolate protocol, scan repository, restock math |
 | Real model (host) | `test/model` | The fetched EfficientDet-Lite0 on the desktop CPU (skipped without the model) |
-| Widget | `test/widget` | Screens and components with fake dependencies, full app flow |
+| Widget | `test/widget` | Screens and components with fake dependencies, full app flow, shelf report export and copy |
+| Accessibility | `test/widget/accessibility_test.dart` | Tap-target, labeled-target and text-contrast guidelines on six screens in both themes; 200 % text without overflow |
 | Golden | `test/goldens` | Key screens in light and dark |
 | Integration | `integration_test` | App flow and the real model through LiteRT on an Android device or emulator |
 
